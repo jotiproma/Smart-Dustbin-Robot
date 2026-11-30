@@ -1,0 +1,56 @@
+ #include <Servo.h>
+const int trigPin = 9;
+const int echoPin = 10;
+const int soilDigitalPin = 7;   
+const int servoPin = 6;
+const int objectDistance = 10;  
+const int servoCenter = 90;
+const int servoWet = 135;
+const int servoDry = 45;
+const int holdTime = 2000;      
+const int WET_STATE = LOW;
+Servo myServo;
+long readDistanceCM() {
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  long duration = pulseIn(echoPin, HIGH, 30000);
+  if (duration == 0) return 999;
+  return duration * 0.034 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  pinMode(soilDigitalPin, INPUT);
+  myServo.attach(servoPin);
+  myServo.write(servoCenter);
+  Serial.println("Dust Segregation System Ready");
+}
+void loop() {
+  long distance = readDistanceCM();
+
+  if (distance <= objectDistance) {
+    delay(1000); 
+
+    int soilState = digitalRead(soilDigitalPin);
+    Serial.print("Distance: ");
+    Serial.print(distance);
+    Serial.print(" cm | Soil DO: ");
+    Serial.println(soilState);
+    if (soilState == WET_STATE) {
+      Serial.println("WET dust detected");
+      myServo.write(servoWet);
+    } else {
+      Serial.println("DRY dust detected");
+      myServo.write(servoDry);
+    }
+    delay(holdTime);
+    myServo.write(servoCenter);
+    delay(500);
+  }
+  delay(100);
+}
